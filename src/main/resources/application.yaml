@@ -1,10 +1,9 @@
-
 spring:
   application:
     name: financial-transaction-system
 
   datasource:
-    url: jdbc:postgresql://localhost:5432/financial_transaction_db
+    url: ${SPRING_DATASOURCE_URL:jdbc:postgresql://localhost:5432/financial_transaction_db}
     username: postgres
     password: ${DB_PASSWORD}
 
