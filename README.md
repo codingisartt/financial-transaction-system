@@ -162,18 +162,24 @@ Transaction operations require an `Idempotency-Key` request header.
 
 Additional account and reporting endpoints are available through Swagger UI.
 
+
 ## Testing
 
 Run all tests:
-
 ```powershell
 .\mvnw.cmd clean test
 ```
 
-The current test suite includes:
+The test suite includes:
 
-- Unit tests for transaction operations using JUnit 5 and Mockito.
-- A Spring application context loading test.
+- **8 unit tests:** Transaction service operations tested using JUnit 5 and Mockito.
+- **2 integration tests:** Deposit and transfer operations tested against a real PostgreSQL test database.
+- **1 application context test:** Verifies that the Spring Boot application context loads successfully.
+
+Integration tests use a separate database named `financial_transaction_test_db` configured in `src/test/resources/application-test.yaml`.
+
+The test database is separate from the main application database to prevent test operations from affecting application data.
+
 
 ## Database Migrations
 
@@ -222,10 +228,14 @@ src/main/resources/
 ├── application.yaml
 └── db/migration/
 
-src/test/java/com/yui/finance/
-├── FinancialTransactionSystemApplicationTests.java
-└── transaction/
-    └── TransactionServiceTest.java
+src/test/
+├── java/com/yui/finance/
+│   ├── FinancialTransactionSystemApplicationTests.java
+│   └── transaction/
+│       ├── TransactionServiceTest.java
+│       └── TransactionIntegrationTest.java
+└── resources/
+    └── application-test.yaml
 
 Dockerfile
 docker-compose.yml
