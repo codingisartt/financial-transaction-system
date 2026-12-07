@@ -47,19 +47,19 @@ public class TransactionService {
         }
 
         try {
-            validateAmount(request.getAmount());
+            validateAmount(request.amount());
 
-            Account account = getLockedAccount(request.getSourceAccountId());
+            Account account = getLockedAccount(request.sourceAccountId());
             validateActiveAccount(account);
 
             Transaction transaction = createTransaction(
                     "DEPOSIT", null, account, request, idempotencyKey
             );
 
-            account.setBalance(account.getBalance().add(request.getAmount()));
+            account.setBalance(account.getBalance().add(request.amount()));
             accountRepository.save(account);
 
-            saveLedgerEntry(transaction, account, request.getAmount(), "CREDIT");
+            saveLedgerEntry(transaction, account, request.amount(), "CREDIT");
 
             return toResponse(transaction);
 
@@ -82,22 +82,22 @@ public class TransactionService {
         }
 
         try {
-            validateAmount(request.getAmount());
+            validateAmount(request.amount());
 
-            Account account = getLockedAccount(request.getSourceAccountId());
+            Account account = getLockedAccount(request.sourceAccountId());
             validateActiveAccount(account);
-            validateSufficientBalance(account, request.getAmount());
+            validateSufficientBalance(account, request.amount());
 
             Transaction transaction = createTransaction(
                     "WITHDRAWAL", account, null, request, idempotencyKey
             );
 
-            account.setBalance(account.getBalance().subtract(request.getAmount()));
+            account.setBalance(account.getBalance().subtract(request.amount()));
             accountRepository.save(account);
 
             saveLedgerEntry(
                     transaction, account,
-                    request.getAmount().negate(), "DEBIT"
+                    request.amount().negate(), "DEBIT"
             );
 
             return toResponse(transaction);
@@ -121,40 +121,40 @@ public class TransactionService {
         }
 
         try {
-            validateAmount(request.getAmount());
+            validateAmount(request.amount());
 
-            if (request.getTargetAccountId() == null) {
+            if (request.targetAccountId() == null) {
                 throw new IllegalArgumentException("Target account is required");
             }
 
-            if (request.getSourceAccountId().equals(request.getTargetAccountId())) {
+            if (request.sourceAccountId().equals(request.targetAccountId())) {
                 throw new IllegalArgumentException(
                         "Source and target accounts must be different"
                 );
             }
 
             Long firstId = Math.min(
-                    request.getSourceAccountId(),
-                    request.getTargetAccountId()
+                    request.sourceAccountId(),
+                    request.targetAccountId()
             );
 
             Long secondId = Math.max(
-                    request.getSourceAccountId(),
-                    request.getTargetAccountId()
+                    request.sourceAccountId(),
+                    request.targetAccountId()
             );
 
             Account firstAccount = getLockedAccount(firstId);
             Account secondAccount = getLockedAccount(secondId);
 
-            Account sourceAccount = request.getSourceAccountId().equals(firstId)
+            Account sourceAccount = request.sourceAccountId().equals(firstId)
                     ? firstAccount : secondAccount;
 
-            Account targetAccount = request.getTargetAccountId().equals(firstId)
+            Account targetAccount = request.targetAccountId().equals(firstId)
                     ? firstAccount : secondAccount;
 
             validateActiveAccount(sourceAccount);
             validateActiveAccount(targetAccount);
-            validateSufficientBalance(sourceAccount, request.getAmount());
+            validateSufficientBalance(sourceAccount, request.amount());
 
             if (!sourceAccount.getCurrency().equals(targetAccount.getCurrency())) {
                 throw new IllegalArgumentException(
@@ -168,11 +168,11 @@ public class TransactionService {
             );
 
             sourceAccount.setBalance(
-                    sourceAccount.getBalance().subtract(request.getAmount())
+                    sourceAccount.getBalance().subtract(request.amount())
             );
 
             targetAccount.setBalance(
-                    targetAccount.getBalance().add(request.getAmount())
+                    targetAccount.getBalance().add(request.amount())
             );
 
             accountRepository.save(sourceAccount);
@@ -180,12 +180,12 @@ public class TransactionService {
 
             saveLedgerEntry(
                     transaction, sourceAccount,
-                    request.getAmount().negate(), "DEBIT"
+                    request.amount().negate(), "DEBIT"
             );
 
             saveLedgerEntry(
                     transaction, targetAccount,
-                    request.getAmount(), "CREDIT"
+                    request.amount(), "CREDIT"
             );
 
             return toResponse(transaction);
@@ -240,17 +240,17 @@ public class TransactionService {
 
         boolean sameRequest =
                 existing.getTransactionType().equals(type)
-                        && existing.getAmount().compareTo(request.getAmount()) == 0;
+                        && existing.getAmount().compareTo(request.amount()) == 0;
 
         if (sameRequest && existing.getSourceAccount() != null) {
             sameRequest = existing.getSourceAccount().getId()
-                    .equals(request.getSourceAccountId());
+                    .equals(request.sourceAccountId());
         }
 
         if (sameRequest && existing.getTargetAccount() != null) {
             Long expectedTargetId = "DEPOSIT".equals(type)
-                    ? request.getSourceAccountId()
-                    : request.getTargetAccountId();
+                    ? request.sourceAccountId()
+                    : request.targetAccountId();
 
             sameRequest = existing.getTargetAccount().getId()
                     .equals(expectedTargetId);
@@ -305,9 +305,9 @@ public class TransactionService {
         transaction.setTransactionType(type);
         transaction.setSourceAccount(sourceAccount);
         transaction.setTargetAccount(targetAccount);
-        transaction.setAmount(request.getAmount());
+        transaction.setAmount(request.amount());
         transaction.setStatus("SUCCESS");
-        transaction.setDescription(request.getDescription());
+        transaction.setDescription(request.description());
         transaction.setIdempotencyKey(idempotencyKey);
 
         return transactionRepository.save(transaction);
@@ -348,9 +348,9 @@ public class TransactionService {
             TransactionRequest request,
             String idempotencyKey) {
 
-        if (request.getAmount() == null
-                || request.getAmount().compareTo(BigDecimal.ZERO) <= 0
-                || request.getAmount().stripTrailingZeros().scale() > 2
+        if (request.amount() == null
+                || request.amount().compareTo(BigDecimal.ZERO) <= 0
+                || request.amount().stripTrailingZeros().scale() > 2
                 || idempotencyKey == null
                 || idempotencyKey.isBlank()
                 || idempotencyKey.length() > 100) {
@@ -361,23 +361,23 @@ public class TransactionService {
         transaction.setTransactionNumber("TXN-" + UUID.randomUUID());
         transaction.setTransactionType(type);
         if ("DEPOSIT".equals(type)) {
-            accountRepository.findById(request.getSourceAccountId())
+            accountRepository.findById(request.sourceAccountId())
                     .ifPresent(transaction::setTargetAccount);
 
         } else if ("WITHDRAWAL".equals(type)) {
-            accountRepository.findById(request.getSourceAccountId())
+            accountRepository.findById(request.sourceAccountId())
                     .ifPresent(transaction::setSourceAccount);
 
         } else if ("TRANSFER".equals(type)) {
-            accountRepository.findById(request.getSourceAccountId())
+            accountRepository.findById(request.sourceAccountId())
                     .ifPresent(transaction::setSourceAccount);
 
-            accountRepository.findById(request.getTargetAccountId())
+            accountRepository.findById(request.targetAccountId())
                     .ifPresent(transaction::setTargetAccount);
         }
-        transaction.setAmount(request.getAmount());
+        transaction.setAmount(request.amount());
         transaction.setStatus("FAILED");
-        transaction.setDescription(request.getDescription());
+        transaction.setDescription(request.description());
         transaction.setIdempotencyKey(idempotencyKey);
 
         transactionRepository.save(transaction);

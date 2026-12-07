@@ -1,3 +1,4 @@
+
 package com.yui.finance.transaction;
 
 import com.yui.finance.account.dto.AccountRequest;
@@ -51,26 +52,30 @@ class TransactionIntegrationTest {
     void shouldDepositSuccessfullyAndPersistData() {
 
         // 1. Create a customer
-        CustomerRequest customerRequest = new CustomerRequest();
-        customerRequest.setFirstName("Integration");
-        customerRequest.setLastName("Test");
-        customerRequest.setEmail("test-" + UUID.randomUUID() + "@example.com");
-        customerRequest.setPhone("5551234567");
+        CustomerRequest customerRequest = new CustomerRequest(
+                "Integration",
+                "Test",
+                "test-" + UUID.randomUUID() + "@example.com",
+                "5551234567"
+        );
 
         var customer = customerService.createCustomer(customerRequest);
 
         // 2. Create an account for the customer
-        AccountRequest accountRequest = new AccountRequest();
-        accountRequest.setCustomerId(customer.getId());
-        accountRequest.setCurrency("TRY");
+        AccountRequest accountRequest = new AccountRequest(
+                customer.id(),
+                "TRY"
+        );
 
         var account = accountService.createAccount(accountRequest);
 
         // 3. Deposit 1000 TRY
-        TransactionRequest transactionRequest = new TransactionRequest();
-        transactionRequest.setSourceAccountId(account.getId());
-        transactionRequest.setAmount(new BigDecimal("1000.00"));
-        transactionRequest.setDescription("Integration test deposit");
+        TransactionRequest transactionRequest = new TransactionRequest(
+                account.id(),
+                null,
+                new BigDecimal("1000.00"),
+                "Integration test deposit"
+        );
 
         String idempotencyKey = "integration-" + UUID.randomUUID();
 
@@ -80,7 +85,7 @@ class TransactionIntegrationTest {
         );
 
         // 4. Verify the account balance in the database
-        Account savedAccount = accountRepository.findById(account.getId())
+        Account savedAccount = accountRepository.findById(account.id())
                 .orElseThrow();
 
         assertEquals(
@@ -89,7 +94,7 @@ class TransactionIntegrationTest {
         );
 
         // 5. Verify the transaction was persisted
-        Transaction savedTransaction = transactionRepository.findById(transaction.getId())
+        Transaction savedTransaction = transactionRepository.findById(transaction.id())
                 .orElseThrow();
 
         assertEquals("DEPOSIT", savedTransaction.getTransactionType());
@@ -105,36 +110,42 @@ class TransactionIntegrationTest {
         assertEquals(1, ledgerEntryCount);
     }
 
-
     @Test
     void shouldTransferSuccessfullyAndPersistData() {
 
         // 1. Create a customer
-        CustomerRequest customerRequest = new CustomerRequest();
-        customerRequest.setFirstName("Transfer");
-        customerRequest.setLastName("Test");
-        customerRequest.setEmail("transfer-" + UUID.randomUUID() + "@example.com");
+        CustomerRequest customerRequest = new CustomerRequest(
+                "Transfer",
+                "Test",
+                "transfer-" + UUID.randomUUID() + "@example.com",
+                null
+        );
 
         var customer = customerService.createCustomer(customerRequest);
 
         // 2. Create source account
-        AccountRequest sourceRequest = new AccountRequest();
-        sourceRequest.setCustomerId(customer.getId());
-        sourceRequest.setCurrency("TRY");
+        AccountRequest sourceRequest = new AccountRequest(
+                customer.id(),
+                "TRY"
+        );
 
         var sourceAccount = accountService.createAccount(sourceRequest);
 
         // 3. Create target account
-        AccountRequest targetRequest = new AccountRequest();
-        targetRequest.setCustomerId(customer.getId());
-        targetRequest.setCurrency("TRY");
+        AccountRequest targetRequest = new AccountRequest(
+                customer.id(),
+                "TRY"
+        );
 
         var targetAccount = accountService.createAccount(targetRequest);
 
         // 4. Deposit money into source account
-        TransactionRequest depositRequest = new TransactionRequest();
-        depositRequest.setSourceAccountId(sourceAccount.getId());
-        depositRequest.setAmount(new BigDecimal("1000.00"));
+        TransactionRequest depositRequest = new TransactionRequest(
+                sourceAccount.id(),
+                null,
+                new BigDecimal("1000.00"),
+                null
+        );
 
         transactionService.deposit(
                 depositRequest,
@@ -142,11 +153,12 @@ class TransactionIntegrationTest {
         );
 
         // 5. Transfer 300 TRY
-        TransactionRequest transferRequest = new TransactionRequest();
-        transferRequest.setSourceAccountId(sourceAccount.getId());
-        transferRequest.setTargetAccountId(targetAccount.getId());
-        transferRequest.setAmount(new BigDecimal("300.00"));
-        transferRequest.setDescription("Integration test transfer");
+        TransactionRequest transferRequest = new TransactionRequest(
+                sourceAccount.id(),
+                targetAccount.id(),
+                new BigDecimal("300.00"),
+                "Integration test transfer"
+        );
 
         TransactionResponse transfer = transactionService.transfer(
                 transferRequest,
@@ -154,17 +166,17 @@ class TransactionIntegrationTest {
         );
 
         // 6. Verify both account balances
-        Account savedSource = accountRepository.findById(sourceAccount.getId())
+        Account savedSource = accountRepository.findById(sourceAccount.id())
                 .orElseThrow();
 
-        Account savedTarget = accountRepository.findById(targetAccount.getId())
+        Account savedTarget = accountRepository.findById(targetAccount.id())
                 .orElseThrow();
 
         assertEquals(0, new BigDecimal("700.00").compareTo(savedSource.getBalance()));
         assertEquals(0, new BigDecimal("300.00").compareTo(savedTarget.getBalance()));
 
         // 7. Verify transaction
-        Transaction savedTransaction = transactionRepository.findById(transfer.getId())
+        Transaction savedTransaction = transactionRepository.findById(transfer.id())
                 .orElseThrow();
 
         assertEquals("TRANSFER", savedTransaction.getTransactionType());
@@ -179,5 +191,4 @@ class TransactionIntegrationTest {
 
         assertEquals(2, ledgerCount);
     }
-
 }

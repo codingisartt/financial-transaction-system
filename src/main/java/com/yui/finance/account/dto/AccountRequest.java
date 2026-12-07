@@ -3,30 +3,18 @@ package com.yui.finance.account.dto;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 
-public class AccountRequest {
+public record AccountRequest(
 
-    @NotNull
-    private Long customerId;
+        @NotNull
+        Long customerId,
 
-    @Pattern(regexp = "[A-Z]{3}", message = "Currency must be a 3-letter uppercase code")
-    private String currency = "TRY";
+        @Pattern(regexp = "[A-Z]{3}", message = "Currency must be a 3-letter uppercase code")
+        String currency
 
-    public AccountRequest() {
-    }
-
-    public Long getCustomerId() {
-        return customerId;
-    }
-
-    public void setCustomerId(Long customerId) {
-        this.customerId = customerId;
-    }
-
-    public String getCurrency() {
-        return currency;
-    }
-
-    public void setCurrency(String currency) {
-        this.currency = currency;
+) {
+    public AccountRequest {
+        if (currency == null) {
+            currency = "TRY";
+        }
     }
 }

@@ -29,7 +29,7 @@ public class AccountService {
     @Transactional
     public AccountResponse createAccount(AccountRequest request) {
 
-        Customer customer = customerRepository.findById(request.getCustomerId())
+        Customer customer = customerRepository.findById(request.customerId())
                 .orElseThrow(() -> new RuntimeException("Customer not found"));
 
         Account account = new Account();
@@ -39,7 +39,7 @@ public class AccountService {
         );
         account.setBalance(BigDecimal.ZERO);
         account.setCurrency(
-                request.getCurrency() == null ? "TRY" : request.getCurrency()
+                request.currency() == null ? "TRY" : request.currency()
         );
         account.setStatus("ACTIVE");
         account.setCreatedAt(LocalDateTime.now());
